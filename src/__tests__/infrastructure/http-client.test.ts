@@ -208,7 +208,7 @@ describe('HttpClient', () => {
     });
 
     it('should not keepalive awaited posts', async () => {
-      const fetchMock = jest.fn().mockResolvedValue({ json: jest.fn().mockResolvedValue({ ok: 1 }) });
+      const fetchMock = jest.fn().mockResolvedValue({ ok: true, json: jest.fn().mockResolvedValue({ ok: 1 }) });
       global.fetch = fetchMock;
 
       const result = await httpClient.post('/test', { foo: 'bar' }, false);
@@ -226,6 +226,16 @@ describe('HttpClient', () => {
 
       expect(result).toBeNull();
       expect(loggerSpy).toHaveBeenCalledWith('error', error);
+    });
+
+    it('should return null when an awaited post gets an error status with a JSON body', async () => {
+      global.fetch = jest.fn().mockResolvedValue({
+        ok: false,
+        status: 500,
+        json: () => Promise.resolve({ statusCode: 500, message: 'Internal server error' }),
+      });
+
+      expect(await httpClient.post('/test', { foo: 'bar' }, false)).toBeNull();
     });
 
     it('should log, not throw, when a fire-and-forget fetch rejects', async () => {
@@ -255,10 +265,12 @@ describe('HttpClient', () => {
       global.fetch = jest.fn().mockImplementation((url) => {
         if (url.includes('/api/sdk/init')) {
           return Promise.resolve({
+            ok: true,
             json: () => Promise.resolve({ lid: 'test-lid' }),
           });
         }
         return Promise.resolve({
+          ok: true,
           json: () => Promise.resolve({ success: true }),
         });
       });

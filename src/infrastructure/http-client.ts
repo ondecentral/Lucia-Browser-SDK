@@ -154,6 +154,10 @@ class HttpClient {
 
     try {
       const response = await request;
+      if (!response.ok) {
+        this.logger.log('error', `POST ${url} failed with status ${response.status}`);
+        return null;
+      }
       return (await response.json()) as T;
     } catch (e) {
       this.logger.log('error', e);
