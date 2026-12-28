@@ -24,11 +24,13 @@ beforeEach(() => {
     // Simulate /api/sdk/init returning a lid
     if (url.endsWith('/api/sdk/init')) {
       return Promise.resolve({
+        ok: true,
         json: () => Promise.resolve({ lid: 'integration-lid' }),
       });
     }
     // Simulate other endpoints
     return Promise.resolve({
+      ok: true,
       json: () => Promise.resolve({ success: true }),
     });
   });
@@ -156,6 +158,23 @@ describe('LuciaSDK Integration User Flow', () => {
     expect(initPayload.session).toHaveProperty('id');
     // Hash is optional - only present if returned from backend previously
     // No serverSessionId - removed from structure
+  });
+});
+
+describe('LuciaSDK redirect nonce', () => {
+  afterEach(() => window.history.replaceState(null, '', '/'));
+
+  it('keeps the nonce when init gets an error status with a JSON body', async () => {
+    window.history.replaceState(null, '', '/landing?lucia=abc123');
+    fetchMock.mockResolvedValueOnce({
+      ok: false,
+      status: 500,
+      json: () => Promise.resolve({ statusCode: 500, message: 'Internal server error' }),
+    });
+
+    await new LuciaSDK({ apiKey: 'integration-test-key' }).init();
+
+    expect(window.location.search).toBe('?lucia=abc123');
   });
 });
 
